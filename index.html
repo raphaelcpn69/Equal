@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcul Quotidien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B1531;
+    --card: #131F45;
+    --card-2: #182757;
+    --accent: #4C6FFF;
+    --accent-soft: #7C95FF;
+    --white: #FFFFFF;
+    --text: #E9ECFA;
+    --text-dim: #7F8CB8;
+    --green: #2ECC71;
+    --red: #FF5A5F;
+    --frame-w: 420px;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    background: var(--bg);
+    font-family:'Inter', sans-serif;
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:20px 10px;
+  }
+  h1,h2,h3,.display{ font-family:'Sora', sans-serif; }
+
+  .app{
+    width:100%;
+    max-width:var(--frame-w);
+    background: var(--bg);
+    border-radius:28px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.45);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    min-height:720px;
+    position:relative;
+    border:1px solid #1B2A57;
+  }
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 20px 14px;
+  }
+  .topbar .back-btn{
+    background:none; border:none; color:var(--text-dim);
+    font-size:1.4rem; cursor:pointer; padding:4px; visibility:hidden;
+  }
+  .topbar .back-btn.show{ visibility:visible; }
+  .topbar .app-title{
+    font-size:1.05rem; font-weight:700; color:var(--white);
+  }
+  .score-display{
+    font-family:'Sora', sans-serif;
+    font-size:0.95rem;
+    font-weight:700;
+    color:var(--white);
+    background:var(--card);
+    padding:6px 12px;
+    border-radius:20px;
+    visibility:hidden;
+  }
+  .score-display.show{ visibility:visible; }
+  .score-num.blurred{ filter: blur(5px); user-select:none; }
+
+  .content{
+    flex:1;
+    padding:6px 20px 20px;
+    overflow-y:auto;
+  }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  /* ---- BOTTOM NAV ---- */
+  .bottom-nav{
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+    padding:14px 10px calc(14px + env(safe-area-inset-bottom));
+    background:var(--card);
+    border-top:1px solid #1B2A57;
+  }
+  .nav-btn{
+    background:none; border:none; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    color:var(--text-dim);
+    font-family:'Inter',sans-serif;
+    font-size:0.68rem;
+    padding:4px 14px;
+  }
+  .nav-btn svg{ width:22px; height:22px; stroke:var(--text-dim); fill:none; stroke-width:1.8; }
+  .nav-btn.active{ color:var(--white); }
+  .nav-btn.active svg{ stroke:var(--accent-soft); }
+
+  /* ---- ACCUEIL ---- */
+  .hero-rank{
+    text-align:center;
+    background:linear-gradient(160deg, var(--card-2), var(--card));
+    border-radius:20px;
+    padding:26px 18px;
+    margin:10px 0 18px;
+  }
+  .hero-rank .label{ font-size:0.75rem; color:var(--text-dim); }
+  .hero-rank .big{
+    font-family:'Sora',sans-serif; font-size:2.6rem; font-weight:800; color:var(--white);
+    margin:6px 0 2px;
+  }
+  .hero-rank .sub{ font-size:0.8rem; color:var(--accent-soft); }
+
+  .section-title{
+    font-size:0.9rem; font-weight:700; color:var(--white);
+    margin:18px 0 10px;
+  }
+  .leaderboard-row{
+    display:flex; align-items:center; gap:12px;
+    padding:10px 12px;
+    background:var(--card);
+    border-radius:12px;
+    margin-bottom:8px;
+  }
+  .leaderboard-row.me{ background:var(--card-2); border:1px solid var(--accent); }
+  .lb-rank{ font-family:'Sora',sans-serif; font-weight:700; color:var(--text-dim); width:22px; }
+  .lb-name{ flex:1; font-size:0.85rem; font-weight:600; }
+  .lb-score{ font-size:0.85rem; color:var(--accent-soft); font-weight:700; }
+
+  /* ---- EXERCICES : sélection difficulté ---- */
+  .level-card{
+    background:var(--card);
+    border-radius:16px;
+    padding:16px 18px;
+    margin-bottom:12px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:.15s;
+  }
+  .level-card:hover{ border-color:var(--accent); }
+  .level-card .lvl-top{ display:flex; justify-content:space-between; align-items:center; }
+  .level-card .lvl-name{ font-family:'Sora',sans-serif; font-weight:700; font-size:1rem; color:var(--white); }
+  .level-card .lvl-time{
+    font-size:0.75rem; font-weight:700; color:#0B1531;
+    background:var(--accent-soft); padding:3px 10px; border-radius:14px;
+  }
+  .level-card .lvl-desc{ font-size:0.78rem; color:var(--text-dim); margin-top:6px; }
+
+  /* ---- EXERCICES : test ---- */
+  .progress-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:0.75rem; color:var(--text-dim); margin-bottom:10px;
+  }
+  .timer-chip{
+    font-family:'Sora',sans-serif; font-weight:700; font-size:0.85rem;
+    color:var(--white); background:var(--card); padding:4px 12px; border-radius:14px;
+  }
+  .timer-chip.low{ color:var(--red); }
+
+  .problem-box{
+    text-align:center;
+    padding:30px 0 26px;
+  }
+  .problem{
+    font-family:'Sora',sans-serif; font-weight:800; font-size:2.6rem; color:var(--white);
+  }
+
+  .options{
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .opt-btn{
+    background:var(--white);
+    color:#0B1531;
+    font-family:'Sora',sans-serif;
+    font-weight:700;
+    font-size:1.15rem;
+    border:none;
+    border-radius:14px;
+    padding:16px;
+    cursor:pointer;
+    position:relative;
+    transition:transform .1s;
+  }
+  .opt-btn:active{ transform:scale(0.97); }
+  .opt-btn.correct{ background:var(--green); color:var(--white); }
+  .opt-btn.wrong{ background:var(--red); color:var(--white); }
+  .opt-btn .icon-pop{
+    position:absolute; right:16px; top:50%; transform:translateY(-50%);
+    font-size:1.4rem; opacity:0; transition:opacity .15s;
+  }
+  .opt-btn.show-icon .icon-pop{ opacity:1; }
+
+  /* ---- EXERCICES : fin de test ---- */
+  .end-box{
+    text-align:center; padding:60px 10px 20px;
+  }
+  .end-box .end-title{
+    font-family:'Sora',sans-serif; font-size:1.3rem; font-weight:700; color:var(--white);
+    margin-bottom:8px;
+  }
+  .end-box .end-sub{ font-size:0.85rem; color:var(--text-dim); margin-bottom:30px; }
+  .primary-btn{
+    background:var(--accent); color:var(--white);
+    font-family:'Sora',sans-serif; font-weight:700; font-size:0.95rem;
+    border:none; border-radius:30px; padding:14px 30px; cursor:pointer;
+  }
+  .ghost-btn{
+    background:none; color:var(--text-dim);
+    font-family:'Inter',sans-serif; font-size:0.82rem;
+    border:none; margin-top:14px; cursor:pointer; text-decoration:underline;
+  }
+
+  .result-score{
+    font-family:'Sora',sans-serif; font-weight:800; font-size:3.4rem; color:var(--white);
+    margin:6px 0 4px;
+  }
+  .result-msg{
+    font-size:0.88rem; color:var(--text); line-height:1.5;
+    background:var(--card); border-radius:14px; padding:16px 18px;
+    margin:18px 0 22px; text-align:left;
+  }
+  .result-msg b{ color:var(--accent-soft); }
+
+  /* ---- LEÇONS ---- */
+  .lesson-card{
+    background:var(--card);
+    border-radius:14px;
+    padding:14px 16px;
+    margin-bottom:10px;
+    cursor:pointer;
+  }
+  .lesson-card.locked{ opacity:0.4; cursor:default; }
+  .lesson-title{
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'Sora',sans-serif; font-weight:700; font-size:0.95rem;
+  }
+  .lesson-title .badge{
+    font-size:0.62rem; font-weight:700;
+    background:var(--accent-soft); color:#0B1531;
+    padding:2px 9px; border-radius:10px;
+  }
+  .lesson-card.locked .badge{ background:#28345F; color:var(--text-dim); }
+  .lesson-body{
+    font-size:0.8rem; color:var(--text-dim); margin-top:8px; line-height:1.5; display:none;
+  }
+  .lesson-card.open .lesson-body{ display:block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="topbar">
+    <button class="back-btn" id="backBtn">←</button>
+    <div class="app-title" id="topTitle">Calcul Quotidien</div>
+    <div class="score-display" id="scoreDisplay"><span class="score-num blurred" id="scoreNum">••</span>/20</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ACCUEIL -->
+    <section class="screen active" id="screen-accueil">
+      <div class="hero-rank">
+        <div class="label">Ton dernier score</div>
+        <div class="big" id="homeLastScore">—</div>
+        <div class="sub" id="homePercentile">Fais un exercice pour voir ton classement</div>
+      </div>
+      <div class="section-title">Classement du jour</div>
+      <div id="leaderboard"></div>
+    </section>
+
+    <!-- EXERCICES : choix difficulté -->
+    <section class="screen" id="screen-exo-select">
+      <div class="section-title" style="margin-top:6px;">Choisis ta difficulté</div>
+      <div class="level-card" data-level="facile">
+        <div class="lvl-top"><span class="lvl-name">Débutant</span><span class="lvl-time">2 min</span></div>
+        <div class="lvl-desc">Additions et petites tables. Idéal pour reprendre en douceur.</div>
+      </div>
+      <div class="level-card" data-level="inter">
+        <div class="lvl-top"><span class="lvl-name">Intermédiaire</span><span class="lvl-time">1 min 15</span></div>
+        <div class="lvl-desc">Calculs à deux chiffres, tables jusqu'à 10.</div>
+      </div>
+      <div class="level-card" data-level="difficile">
+        <div class="lvl-top"><span class="lvl-name">Expert</span><span class="lvl-time">45 sec</span></div>
+        <div class="lvl-desc">Calculs rapides et nombres plus grands. Pour les plus rapides.</div>
+      </div>
+    </section>
+
+    <!-- EXERCICES : test en cours -->
+    <section class="screen" id="screen-exo-test">
+      <div class="progress-row">
+        <span id="questionCount">Question 1/20</span>
+        <span class="timer-chip" id="timerChip">00:45</span>
+      </div>
+      <div class="problem-box">
+        <div class="problem" id="problem">7 + 8</div>
+      </div>
+      <div class="options" id="optionsBox"></div>
+    </section>
+
+    <!-- EXERCICES : fin de test (score caché) -->
+    <section class="screen" id="screen-exo-end">
+      <div class="end-box">
+        <div class="end-title">Test terminé !</div>
+        <div class="end-sub">Ton score est prêt.</div>
+        <button class="primary-btn" id="revealBtn">Voir mon score</button>
+      </div>
+    </section>
+
+    <!-- EXERCICES : résultat révélé -->
+    <section class="screen" id="screen-exo-result">
+      <div class="end-box">
+        <div class="label" style="font-size:0.8rem;color:var(--text-dim);">Ton résultat</div>
+        <div class="result-score" id="resultScore">12/20</div>
+        <div class="result-msg" id="resultMsg"></div>
+        <button class="primary-btn" id="retryBtn">Refaire un test</button>
+        <div><button class="ghost-btn" id="homeBtn">Retour à l'accueil</button></div>
+      </div>
+    </section>
+
+    <!-- LEÇONS -->
+    <section class="screen" id="screen-lecons">
+      <div class="lesson-card open" data-id="l1">
+        <div class="lesson-title">Les tables jusqu'à 10 <span class="badge">Débloqué</span></div>
+        <div class="lesson-body">Astuce : pour multiplier par 9, multiplie par 10 puis retire le nombre de départ. Ex : 9 × 7 = 70 − 7 = 63.</div>
+      </div>
+      <div class="lesson-card" data-id="l2">
+        <div class="lesson-title">Additions à deux chiffres <span class="badge">Débloqué</span></div>
+        <div class="lesson-body">Astuce : décompose. 47 + 28 = 47 + 30 − 2 = 75. Arrondir puis corriger est souvent plus rapide.</div>
+      </div>
+      <div class="lesson-card locked" data-id="l3">
+        <div class="lesson-title">Pourcentages rapides <span class="badge">À débloquer</span></div>
+        <div class="lesson-body">Termine un test en niveau Intermédiaire pour débloquer cette leçon.</div>
+      </div>
+      <div class="lesson-card locked" data-id="l4">
+        <div class="lesson-title">Calcul de moyennes <span class="badge">À débloquer</span></div>
+        <div class="lesson-body">Termine un test en niveau Expert pour débloquer cette leçon.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn" data-tab="exercices">
+      <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="8" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="16" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="12" y1="16" x2="12" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+      Exercices
+    </button>
+    <button class="nav-btn active" data-tab="accueil">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+      Accueil
+    </button>
+    <button class="nav-btn" data-tab="lecons">
+      <svg viewBox="0 0 24 24"><path d="M4 5c3-1.5 6-1.5 8 0v14c-2-1.5-5-1.5-8 0V5z"/><path d="M20 5c-3-1.5-6-1.5-8 0v14c2-1.5 5-1.5 8 0V5z"/></svg>
+      Leçons
+    </button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const LEVELS = {
+    facile:    { label:'Débutant',      seconds:120, diff:'facile' },
+    inter:     { label:'Intermédiaire', seconds:75,  diff:'inter' },
+    difficile: { label:'Expert',        seconds:45,  diff:'difficile' }
+  };
+  const TOTAL_QUESTIONS = 20;
+
+  let state = {
+    tab: 'accueil',
+    level: null,
+    qIndex: 0,
+    correct: 0,
+    timeLeft: 0,
+    timerId: null,
+    current: null,
+    locked: false,
+    lastScore: null,
+    history: []
+  };
+
+  // ---------- éléments ----------
+  const backBtn = document.getElementById('backBtn');
+  const topTitle = document.getElementById('topTitle');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const scoreNum = document.getElementById('scoreNum');
+  const questionCount = document.getElementById('questionCount');
+  const timerChip = document.getElementById('timerChip');
+  const problemEl = document.getElementById('problem');
+  const optionsBox = document.getElementById('optionsBox');
+
+  const screens = {
+    accueil: document.getElementById('screen-accueil'),
+    'exo-select': document.getElementById('screen-exo-select'),
+    'exo-test': document.getElementById('screen-exo-test'),
+    'exo-end': document.getElementById('screen-exo-end'),
+    'exo-result': document.getElementById('screen-exo-result'),
+    lecons: document.getElementById('screen-lecons')
+  };
+
+  function showScreen(name, opts){
+    opts = opts || {};
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+    backBtn.classList.toggle('show', !!opts.back);
+    scoreDisplay.classList.toggle('show', !!opts.showScoreChip);
+    topTitle.textContent = opts.title || 'Calcul Quotidien';
+  }
+
+  // ---------- navigation bas ----------
+  document.querySelectorAll('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      state.tab = tab;
+      if(tab === 'accueil'){ renderAccueil(); showScreen('accueil', {title:'Calcul Quotidien'}); }
+      else if(tab === 'exercices'){ showScreen('exo-select', {title:'Exercices'}); }
+      else if(tab === 'lecons'){ showScreen('lecons', {title:'Leçons'}); }
+    });
+  });
+
+  backBtn.addEventListener('click', ()=>{
+    stopTimer();
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelector('.nav-btn[data-tab="exercices"]').classList.add('active');
+    showScreen('exo-select', {title:'Exercices'});
+  });
+
+  // ---------- ACCUEIL ----------
+  const MOCK_LEADERBOARD = [
+    {name:'Léa', score:19},
+    {name:'Nathan', score:17},
+    {name:'Toi', score:null, me:true},
+    {name:'Inès', score:14},
+    {name:'Yanis', score:11}
+  ];
+
+  function renderAccueil(){
+    const homeLastScore = document.getElementById('homeLastScore');
+    const homePercentile = document.getElementById('homePercentile');
+    const lb = document.getElementById('leaderboard');
+
+    if(state.lastScore === null){
+      homeLastScore.textContent = '—';
+      homePercentile.textContent = 'Fais un exercice pour voir ton classement';
+    } else {
+      homeLastScore.textContent = state.lastScore + '/20';
+      homePercentile.textContent = 'Mieux que ' + percentileFor(state.lastScore) + '% des utilisateurs';
+    }
+
+    const list = MOCK_LEADERBOARD.map(u => u.me ? Object.assign({}, u, {score: state.lastScore == null ? 0 : state.lastScore}) : u)
+      .sort((a,b)=> b.score - a.score);
+
+    lb.innerHTML = list.map((u,i) =>
+      `<div class="leaderboard-row ${u.me ? 'me' : ''}">
+        <span class="lb-rank">${i+1}</span>
+        <span class="lb-name">${u.name}</span>
+        <span class="lb-score">${u.score}/20</span>
+      </div>`
+    ).join('');
+  }
+
+  // ---------- EXERCICES : sélection ----------
+  document.querySelectorAll('.level-card').forEach(card=>{
+    card.addEventListener('click', ()=> startTest(card.dataset.level));
+  });
+
+  function startTest(levelKey){
+    state.level = LEVELS[levelKey];
+    state.qIndex = 0;
+    state.correct = 0;
+    state.timeLeft = state.level.seconds;
+    state.locked = false;
+
+    showScreen('exo-test', {back:true, title:'Exercices', showScoreChip:true});
+    scoreNum.textContent = '••';
+    nextQuestion();
+    startTimer();
+  }
+
+  function startTimer(){
+    updateTimerChip();
+    stopTimer();
+    state.timerId = setInterval(()=>{
+      state.timeLeft--;
+      updateTimerChip();
+      if(state.timeLeft <= 0){
+        stopTimer();
+        endTest();
+      }
+    }, 1000);
+  }
+  function stopTimer(){
+    if(state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+  }
+  function updateTimerChip(){
+    const m = Math.floor(state.timeLeft/60).toString().padStart(2,'0');
+    const s = (state.timeLeft%60).toString().padStart(2,'0');
+    timerChip.textContent = `${m}:${s}`;
+    timerChip.classList.toggle('low', state.timeLeft <= 10);
+  }
+
+  function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function genProblem(diff){
+    let a,b,answer,text;
+    const opPool = diff === 'facile' ? ['add','sub','mul'] : ['add','sub','mul','div'];
+    const op = opPool[rand(0, opPool.length-1)];
+
+    if(op === 'add'){
+      if(diff==='facile'){ a=rand(2,20); b=rand(2,20); }
+      else if(diff==='inter'){ a=rand(10,60); b=rand(10,60); }
+      else { a=rand(30,150); b=rand(30,150); }
+      answer = a+b; text = `${a} + ${b}`;
+    } else if(op === 'sub'){
+      if(diff==='facile'){ a=rand(5,25); b=rand(1,a); }
+      else if(diff==='inter'){ a=rand(20,80); b=rand(5,a); }
+      else { a=rand(50,200); b=rand(10,a); }
+      answer = a-b; text = `${a} − ${b}`;
+    } else if(op === 'mul'){
+      if(diff==='facile'){ a=rand(2,5); b=rand(2,5); }
+      else if(diff==='inter'){ a=rand(2,10); b=rand(2,10); }
+      else { a=rand(4,12); b=rand(4,12); }
+      answer = a*b; text = `${a} × ${b}`;
+    } else {
+      if(diff==='facile'){ b=rand(2,5); answer=rand(2,5); }
+      else if(diff==='inter'){ b=rand(2,9); answer=rand(2,9); }
+      else { b=rand(3,12); answer=rand(3,12); }
+      a = b*answer; text = `${a} ÷ ${b}`;
+    }
+    return {text, answer};
+  }
+
+  function genOptions(answer){
+    const deltas = [rand(1,4), -rand(1,4), rand(5,9), -rand(5,9)];
+    let wrongs = [];
+    for(const d of deltas){
+      const v = answer + d;
+      if(v !== answer && v > 0 && wrongs.indexOf(v) === -1) wrongs.push(v);
+      if(wrongs.length === 2) break;
+    }
+    let extra = 1;
+    while(wrongs.length < 2){
+      const v = answer + extra;
+      if(v !== answer && v > 0 && wrongs.indexOf(v) === -1) wrongs.push(v);
+      extra++;
+    }
+    const opts = [
+      {value:answer, correct:true},
+      {value:wrongs[0], correct:false},
+      {value:wrongs[1], correct:false}
+    ];
+    return opts.sort(()=>Math.random()-0.5);
+  }
+
+  function nextQuestion(){
+    if(state.qIndex >= TOTAL_QUESTIONS){ endTest(); return; }
+    state.qIndex++;
+    state.locked = false;
+    state.current = genProblem(state.level.diff);
+    problemEl.textContent = state.current.text;
+    questionCount.textContent = `Question ${state.qIndex}/${TOTAL_QUESTIONS}`;
+
+    const opts = genOptions(state.current.answer);
+    optionsBox.innerHTML = '';
+    opts.forEach(o=>{
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = `${o.value} <span class="icon-pop"></span>`;
+      btn.addEventListener('click', ()=> handleAnswer(btn, o.correct));
+      optionsBox.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(btn, isCorrect){
+    if(state.locked) return;
+    state.locked = true;
+
+    const icon = btn.querySelector('.icon-pop');
+    if(isCorrect){
+      state.correct++;
+      btn.classList.add('correct','show-icon');
+      icon.textContent = '✓';
+    } else {
+      btn.classList.add('wrong','show-icon');
+      icon.textContent = '✕';
+    }
+
+    setTimeout(()=>{
+      if(state.timeLeft > 0){
+        nextQuestion();
+      }
+    }, 1200);
+  }
+
+  function endTest(){
+    stopTimer();
+    showScreen('exo-end', {back:false, title:'Exercices'});
+  }
+
+  document.getElementById('revealBtn').addEventListener('click', ()=>{
+    state.lastScore = state.correct;
+    state.history.unshift({score:state.correct, level:state.level.label, date:'Aujourd\'hui'});
+
+    document.getElementById('resultScore').textContent = `${state.correct}/20`;
+    document.getElementById('resultMsg').innerHTML = messageFor(state.correct);
+    showScreen('exo-result', {back:false, title:'Résultat'});
+  });
+
+  function percentileFor(score){
+    if(score >= 18) return 95;
+    if(score >= 15) return 85;
+    if(score >= 12) return 67;
+    if(score >= 8) return 45;
+    if(score >= 4) return 22;
+    return 10;
+  }
+
+  function messageFor(score){
+    const p = percentileFor(score);
+    if(score >= 18){
+      return `${score}/20, excellent ! Tu es dans le top des utilisateurs. Continue à ce rythme pour garder ce niveau. Tu maitrises mieux les maths que <b>${p}%</b> des utilisateurs.`;
+    }
+    if(score >= 15){
+      return `${score}/20, très bon score ! Tu es à l'aise avec le calcul mental, encore un peu de régularité pour viser le sans-faute. Tu maitrises mieux les maths que <b>${p}%</b> des utilisateurs.`;
+    }
+    if(score >= 12){
+      return `${score}/20, c'est encourageant ! Cela montre que tu maitrises les bases et que tu peux largement t'améliorer rapidement. Continue, tu maitrises mieux les maths que <b>${p}%</b> des utilisateurs.`;
+    }
+    if(score >= 8){
+      return `${score}/20, tu as de bonnes bases mais l'entrainement va faire la différence. Reviens demain pour progresser. Tu maitrises mieux les maths que <b>${p}%</b> des utilisateurs.`;
+    }
+    return `${score}/20, ce n'est qu'un début ! Le calcul mental s'entraine comme un muscle, reviens chaque jour et tu verras vite la progression. Tu maitrises mieux les maths que <b>${p}%</b> des utilisateurs.`;
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', ()=>{
+    showScreen('exo-select', {back:true, title:'Exercices'});
+  });
+  document.getElementById('homeBtn').addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelector('.nav-btn[data-tab="accueil"]').classList.add('active');
+    renderAccueil();
+    showScreen('accueil', {title:'Calcul Quotidien'});
+  });
+
+  // ---------- LEÇONS ----------
+  document.querySelectorAll('.lesson-card:not(.locked)').forEach(card=>{
+    card.addEventListener('click', ()=> card.classList.toggle('open'));
+  });
+
+  renderAccueil();
+})();
+</script>
+
+</body>
+</html>
