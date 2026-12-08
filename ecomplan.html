@@ -197,9 +197,9 @@
       <h3>Simulateur</h3>
       <div style="display:grid;gap:10px">
         <label>Produit<select id="pSel" onchange="renderPricing()"></select></label>
-        <label>Prix de vente TTC (€)<input type="number" id="pPrice" step="0.01" oninput="renderPricing()"></label>
-        <label>Coût d'achat (€)<input type="number" id="pCost" step="0.01" oninput="renderPricing()"></label>
-        <label>Frais de port / préparation sortant (€)<input type="number" id="pShip" step="0.01" oninput="renderPricing()"></label>
+        <label>Prix de vente TTC (€)<input type="number" id="pPrice" step="0.01" oninput="renderPricing()" onchange="syncPricing()"></label>
+        <label>Coût d'achat (€)<input type="number" id="pCost" step="0.01" oninput="renderPricing()" onchange="syncPricing()"></label>
+        <label>Frais de port / préparation sortant (€)<input type="number" id="pShip" step="0.01" oninput="renderPricing()" onchange="syncPricing()"></label>
       </div>
     </div>
     <div class="box" id="pricingOut"></div>
@@ -214,11 +214,11 @@
     <div class="box">
       <h3>Hypothèses</h3>
       <div style="display:grid;gap:10px">
-        <label>Trésorerie de départ (€)<input type="number" id="cStart" step="1" oninput="renderCash()"></label>
-        <label>Investissement stock initial (€)<input type="number" id="cStock" step="1" oninput="renderCash()"></label>
-        <label>Investissement / équipement mois 1 (€)<input type="number" id="cInvest" step="1" oninput="renderCash()"></label>
-        <label>Délai d'encaissement client (jours)<input type="number" id="cDelay" step="1" oninput="renderCash()"></label>
-        <label>Apport en capital (€)<input type="number" id="cApport" step="1" oninput="renderCash()"></label>
+        <label>Trésorerie de départ (€)<input type="number" id="cStart" step="1" oninput="S.cash.start=num(this.value);save();renderCash()"></label>
+        <label>Investissement stock initial (€)<input type="number" id="cStock" step="1" oninput="S.cash.stock=num(this.value);save();renderCash()"></label>
+        <label>Investissement / équipement mois 1 (€)<input type="number" id="cInvest" step="1" oninput="S.cash.invest=num(this.value);save();renderCash()"></label>
+        <label>Délai d'encaissement client (jours)<input type="number" id="cDelay" step="1" oninput="S.cash.delay=num(this.value);save();renderCash()"></label>
+        <label>Apport en capital (€)<input type="number" id="cApport" step="1" oninput="S.cash.apport=num(this.value);save();renderCash()"></label>
       </div>
     </div>
     <div class="box">
@@ -240,12 +240,12 @@
       <h3>Paramètres</h3>
       <div style="display:grid;gap:10px">
         <label>Produit<select id="sSel" onchange="renderStock()"></select></label>
-        <label>Délai fournisseur (jours)<input type="number" id="sLead" oninput="renderStock()"></label>
-        <label>Variabilité de la demande (écart-type journalier, unités)<input type="number" id="sSigma" step="0.1" oninput="renderStock()"></label>
+        <label>Délai fournisseur (jours)<input type="number" id="sLead" oninput="S.stock.lead=num(this.value);save();renderStock()"></label>
+        <label>Variabilité de la demande (écart-type journalier, unités)<input type="number" id="sSigma" step="0.1" oninput="S.stock.sigma=num(this.value);save();renderStock()"></label>
         <label>Niveau de service<select id="sZ" onchange="renderStock()">
           <option value="1.28">80 %</option><option value="1.65" selected>95 %</option><option value="2.33">99 %</option>
         </select></label>
-        <label>Stock actuellement disponible (unités)<input type="number" id="sNow" oninput="renderStock()"></label>
+        <label>Stock actuellement disponible (unités)<input type="number" id="sNow" oninput="S.stock.now=num(this.value);save();renderStock()"></label>
       </div>
     </div>
     <div class="box" id="stockOut"></div>
@@ -264,14 +264,14 @@
     <div class="box">
       <h3>Entrez vos données</h3>
       <div style="display:grid;gap:10px">
-        <label>Visiteurs uniques / mois<input type="number" id="kVisits" oninput="renderKPI()"></label>
-        <label>Taux de conversion (%)<input type="number" id="kConv" step="0.01" oninput="renderKPI()"></label>
-        <label>Panier moyen (€)<input type="number" id="kBasket" step="0.01" oninput="renderKPI()"></label>
-        <label>Budget publicitaire mensuel (€)<input type="number" id="kAds" oninput="renderKPI()"></label>
-        <label>% de nouveaux clients issus de la pub<input type="number" id="kNewShare" oninput="renderKPI()"></label>
-        <label>Commandes par client et par an<input type="number" id="kFreq" step="0.1" oninput="renderKPI()"></label>
-        <label>Durée de vie client (années)<input type="number" id="kLife" step="0.1" oninput="renderKPI()"></label>
-        <label>Taux de marge brute (%)<input type="number" id="kMargin" oninput="renderKPI()"></label>
+        <label>Visiteurs uniques / mois<input type="number" id="kVisits" oninput="S.kpi.visits=num(this.value);save();renderKPI()"></label>
+        <label>Taux de conversion (%)<input type="number" id="kConv" step="0.01" oninput="S.kpi.conv=num(this.value);save();renderKPI()"></label>
+        <label>Panier moyen (€)<input type="number" id="kBasket" step="0.01" oninput="S.kpi.basket=num(this.value);save();renderKPI()"></label>
+        <label>Budget publicitaire mensuel (€)<input type="number" id="kAds" oninput="S.kpi.ads=num(this.value);save();renderKPI()"></label>
+        <label>% de nouveaux clients issus de la pub<input type="number" id="kNewShare" oninput="S.kpi.newShare=num(this.value);save();renderKPI()"></label>
+        <label>Commandes par client et par an<input type="number" id="kFreq" step="0.1" oninput="S.kpi.freq=num(this.value);save();renderKPI()"></label>
+        <label>Durée de vie client (années)<input type="number" id="kLife" step="0.1" oninput="S.kpi.life=num(this.value);save();renderKPI()"></label>
+        <label>Taux de marge brute (%)<input type="number" id="kMargin" oninput="S.kpi.margin=num(this.value);save();renderKPI()"></label>
       </div>
     </div>
     <div class="box" id="kpiOut"></div>
@@ -289,8 +289,8 @@
     <div class="box">
       <h3>Général</h3>
       <div style="display:grid;gap:10px">
-        <label>Nom du projet<input id="stName" oninput="renderAll()"></label>
-        <label>Taux de TVA (%)<input type="number" id="stTVA" oninput="renderAll()"></label>
+        <label>Nom du projet<input id="stName" onchange="S.settings.name=this.value;save();renderAll()"></label>
+        <label>Taux de TVA (%)<input type="number" id="stTVA" oninput="S.settings.tva=num(this.value);save();renderAll()"></label>
       </div>
     </div>
     <div class="box">
@@ -340,6 +340,7 @@ function save(){ localStorage.setItem('ecomplan', JSON.stringify(S)); }
 const fmt = n => (isFinite(n)?n:0).toLocaleString('fr-FR',{maximumFractionDigits:0}) + " €";
 const fmt2 = n => (isFinite(n)?n:0).toLocaleString('fr-FR',{maximumFractionDigits:2}) + " €";
 const num = v => { const n=parseFloat(String(v).replace(',','.')); return isFinite(n)?n:0; };
+function setVal(id,v){ const el=document.getElementById(id); if(el && document.activeElement!==el) el.value=v; }
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const MOIS = ["Mois 1","Mois 2","Mois 3","Mois 4","Mois 5","Mois 6","Mois 7","Mois 8","Mois 9","Mois 10","Mois 11","Mois 12"];
 
@@ -407,11 +408,11 @@ function renderDash(){
 function renderProducts(){
   const f=forecast(), tb=document.querySelector('#tblProducts tbody');
   tb.innerHTML = f.rows.map((r,i)=>`<tr>
-    <td><input value="${esc(r.p.name)}" oninput="S.products[${i}].name=this.value;renderAll()"></td>
-    <td><input type="number" step="0.01" value="${r.p.price}" oninput="S.products[${i}].price=num(this.value);renderAll()"></td>
-    <td><input type="number" step="0.01" value="${r.p.cost}" oninput="S.products[${i}].cost=num(this.value);renderAll()"></td>
-    <td><input type="number" value="${r.p.units}" oninput="S.products[${i}].units=num(this.value);renderAll()"></td>
-    <td><input type="number" step="0.1" value="${r.p.growth}" oninput="S.products[${i}].growth=num(this.value);renderAll()"></td>
+    <td><input value="${esc(r.p.name)}" onchange="S.products[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" step="0.01" value="${r.p.price}" onchange="S.products[${i}].price=num(this.value);renderAll()"></td>
+    <td><input type="number" step="0.01" value="${r.p.cost}" onchange="S.products[${i}].cost=num(this.value);renderAll()"></td>
+    <td><input type="number" value="${r.p.units}" onchange="S.products[${i}].units=num(this.value);renderAll()"></td>
+    <td><input type="number" step="0.1" value="${r.p.growth}" onchange="S.products[${i}].growth=num(this.value);renderAll()"></td>
     <td class="num">${fmt(r.months[0].ca)}</td>
     <td class="num pos">${fmt(r.months[0].marge)}</td>
     <td><button class="del" onclick="S.products.splice(${i},1);renderAll()">✕</button></td>
@@ -437,13 +438,13 @@ function renderForecastTable(){
 /* ═════════ CHARGES ═════════ */
 function renderCosts(){
   const tbF=document.querySelector('#tblFixed tbody');
-  tbF.innerHTML=S.fixed.map((x,i)=>`<tr><td><input value="${esc(x.name)}" oninput="S.fixed[${i}].name=this.value;renderAll()"></td>
-    <td><input type="number" value="${x.amount}" oninput="S.fixed[${i}].amount=num(this.value);renderAll()"></td>
+  tbF.innerHTML=S.fixed.map((x,i)=>`<tr><td><input value="${esc(x.name)}" onchange="S.fixed[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" value="${x.amount}" onchange="S.fixed[${i}].amount=num(this.value);renderAll()"></td>
     <td><button class="del" onclick="S.fixed.splice(${i},1);renderAll()">✕</button></td></tr>`).join('');
   document.querySelector('#tblFixed tfoot').innerHTML=`<tr><td>Total fixes / mois</td><td class="num">${fmt(S.fixed.reduce((a,x)=>a+num(x.amount),0))}</td><td></td></tr>`;
   const tbV=document.querySelector('#tblVar tbody');
-  tbV.innerHTML=S.vars.map((x,i)=>`<tr><td><input value="${esc(x.name)}" oninput="S.vars[${i}].name=this.value;renderAll()"></td>
-    <td><input type="number" step="0.1" value="${x.rate}" oninput="S.vars[${i}].rate=num(this.value);renderAll()"></td>
+  tbV.innerHTML=S.vars.map((x,i)=>`<tr><td><input value="${esc(x.name)}" onchange="S.vars[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" step="0.1" value="${x.rate}" onchange="S.vars[${i}].rate=num(this.value);renderAll()"></td>
     <td><button class="del" onclick="S.vars.splice(${i},1);renderAll()">✕</button></td></tr>`).join('');
   const rate=S.vars.reduce((a,x)=>a+num(x.rate),0), f=forecast();
   document.querySelector('#tblVar tfoot').innerHTML=`<tr><td>Total % du CA</td><td class="num">${rate.toFixed(1)} %</td><td></td></tr>`;
@@ -511,6 +512,13 @@ function renderPricing(){
     <div class="formula">Objectif conseillé : <b>taux de marge ≥ 30 %</b> pour absorber la pub, les retours et les imprévus.</div>`;
 }
 function fixMois(){return S.fixed.reduce((a,x)=>a+num(x.amount),0);}
+function syncPricing(){
+  const p=S.products[num(document.getElementById('pSel').value)];
+  if(!p) return;
+  p.price=num(document.getElementById('pPrice').value)||p.price;
+  p.cost=num(document.getElementById('pCost').value)||p.cost;
+  save(); renderAll();
+}
 
 /* ═════════ TRÉSORERIE ═════════ */
 function cashPlan(){
@@ -527,9 +535,9 @@ function cashPlan(){
   return rows;
 }
 function renderCash(){
-  document.getElementById('cStart').value=S.cash.start; document.getElementById('cStock').value=S.cash.stock;
-  document.getElementById('cInvest').value=S.cash.invest; document.getElementById('cDelay').value=S.cash.delay;
-  document.getElementById('cApport').value=S.cash.apport;
+  setVal('cStart',S.cash.start); setVal('cStock',S.cash.stock);
+  setVal('cInvest',S.cash.invest); setVal('cDelay',S.cash.delay);
+  setVal('cApport',S.cash.apport);
   const rows=cashPlan();
   const min=Math.min(...rows.map(r=>r.solde));
   const minRow=rows.find(r=>r.solde===min);
@@ -547,8 +555,8 @@ function renderCash(){
 
 /* ═════════ STOCK ═════════ */
 function renderStock(){
-  document.getElementById('sLead').value=S.stock.lead; document.getElementById('sSigma').value=S.stock.sigma;
-  document.getElementById('sNow').value=S.stock.now; document.getElementById('sZ').value=S.stock.z;
+  setVal('sLead',S.stock.lead); setVal('sSigma',S.stock.sigma);
+  setVal('sNow',S.stock.now); setVal('sZ',S.stock.z);
   const p=S.products[num(document.getElementById('sSel').value)];
   if(!p){document.getElementById('stockOut').innerHTML='<p class="sub">Ajoutez d\'abord un produit.</p>';return;}
   const monthly=p.units*Math.pow(1+p.growth/100,0);
@@ -575,10 +583,10 @@ function renderStock(){
 /* ═════════ KPIS ═════════ */
 function renderKPI(){
   const k=S.kpi;
-  document.getElementById('kVisits').value=k.visits; document.getElementById('kConv').value=k.conv;
-  document.getElementById('kBasket').value=k.basket; document.getElementById('kAds').value=k.ads;
-  document.getElementById('kNewShare').value=k.newShare; document.getElementById('kFreq').value=k.freq;
-  document.getElementById('kLife').value=k.life; document.getElementById('kMargin').value=k.margin;
+  setVal('kVisits',k.visits); setVal('kConv',k.conv);
+  setVal('kBasket',k.basket); setVal('kAds',k.ads);
+  setVal('kNewShare',k.newShare); setVal('kFreq',k.freq);
+  setVal('kLife',k.life); setVal('kMargin',k.margin);
   const orders=num(k.visits)*num(k.conv)/100;
   const ca=orders*num(k.basket);
   const nouveaux=orders*num(k.newShare)/100;
@@ -603,8 +611,8 @@ function renderKPI(){
 
 /* ═════════ PARAMS ═════════ */
 function renderSettings(){
-  document.getElementById('stName').value=S.settings.name;
-  document.getElementById('stTVA').value=S.settings.tva;
+  setVal('stName',S.settings.name);
+  setVal('stTVA',S.settings.tva);
 }
 
 /* ═════════ GRAPHIQUES (canvas natif) ═════════ */
