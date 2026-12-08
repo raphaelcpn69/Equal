@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcomPlan — Pilotage & Prévisionnel E-commerce</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1e2739; --border:#2a3550;
+    --txt:#e8ecf5; --muted:#8fa0bd; --accent:#4f8cff; --accent2:#22c58b;
+    --warn:#f5a623; --danger:#ef4d5a; --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+  header{background:linear-gradient(135deg,#1a2338,#101726);border-bottom:1px solid var(--border);padding:18px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:1.35rem}
+  header h1 span{color:var(--accent)}
+  header .tag{font-size:.8rem;color:var(--muted)}
+  .header-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  nav{display:flex;gap:4px;padding:10px 28px;background:var(--panel);border-bottom:1px solid var(--border);overflow-x:auto}
+  nav button{background:none;border:none;color:var(--muted);padding:10px 16px;cursor:pointer;font-size:.92rem;border-radius:8px 8px 0 0;white-space:nowrap}
+  nav button:hover{color:var(--txt);background:var(--panel2)}
+  nav button.active{color:#fff;background:var(--panel2);box-shadow:inset 0 -3px 0 var(--accent)}
+  main{padding:24px 28px;max-width:1250px;margin:0 auto}
+  section.tab{display:none}
+  section.tab.active{display:block}
+  h2{font-size:1.25rem;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:20px}
+  h3{font-size:1.02rem;margin:22px 0 10px;color:#c9d6ee}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .card .value{font-size:1.5rem;font-weight:700;margin-top:6px}
+  .card .value.ok{color:var(--accent2)} .card .value.bad{color:var(--danger)} .card .value.warn{color:var(--warn)}
+  .card .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+  th{background:var(--panel2);color:var(--muted);text-align:left;padding:9px 10px;font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+  td{padding:8px 10px;border-top:1px solid var(--border)}
+  tr:hover td{background:#1c2536}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tfoot td{font-weight:700;background:var(--panel2)}
+  input,select{background:#101726;border:1px solid var(--border);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:.9rem;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  td input{padding:6px 8px}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:.9rem;cursor:pointer;font-weight:600}
+  .btn:hover{filter:brightness(1.12)}
+  .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--txt)}
+  .btn.small{padding:5px 10px;font-size:.8rem}
+  .btn.danger{background:var(--danger)}
+  .del{background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;padding:4px}
+  .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  canvas{max-width:100%;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);margin-top:14px}
+  .pos{color:var(--accent2)} .neg{color:var(--danger)}
+  .formula{background:#101726;border-left:3px solid var(--accent);padding:12px 16px;border-radius:0 8px 8px 0;color:var(--muted);font-size:.86rem;margin:12px 0}
+  .formula b{color:var(--txt)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+  .badge.g{background:#12351f;color:var(--accent2)} .badge.r{background:#3a171c;color:var(--danger)} .badge.o{background:#3a2c10;color:var(--warn)}
+  ul.checks{margin:10px 0 0 18px;color:var(--muted);font-size:.9rem}
+  ul.checks li{margin-bottom:6px}
+  @media print{header .header-actions,nav,.btn,.del{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📦 Ecom<span>Plan</span></h1>
+  <span class="tag">Prévisionnel · Estimations · Organisation e-commerce</span>
+  <div class="header-actions">
+    <button class="btn ghost" onclick="exportJSON()">💾 Sauvegarde</button>
+    <button class="btn ghost" onclick="document.getElementById('importFile').click()">📂 Importer</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    <button class="btn ghost" onclick="window.print()">🖨️ Imprimer</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="dash">📊 Tableau de bord</button>
+  <button data-tab="sales">📈 Prévisions de ventes</button>
+  <button data-tab="costs">💰 Charges & coûts</button>
+  <button data-tab="breakeven">⚖️ Seuil de rentabilité</button>
+  <button data-tab="pricing">🏷️ Pricing produit</button>
+  <button data-tab="cash">🏦 Trésorerie</button>
+  <button data-tab="stock">📦 Stock & réappro</button>
+  <button data-tab="kpi">🎯 KPIs e-commerce</button>
+  <button data-tab="settings">⚙️ Paramètres</button>
+</nav>
+
+<main>
+
+<!-- ═══════════ TABLEAU DE BORD ═══════════ -->
+<section class="tab active" id="tab-dash">
+  <h2>Tableau de bord</h2>
+  <p class="sub">Vue d'ensemble de votre activité sur les 12 prochains mois (hors TVA).</p>
+  <div class="cards" id="dashCards"></div>
+  <div class="grid2">
+    <div class="box">
+      <h3>Évolution du chiffre d'affaires et du résultat</h3>
+      <canvas id="chartDash" width="560" height="300"></canvas>
+    </div>
+    <div class="box">
+      <h3>Checklist organisation e-commerce</h3>
+      <ul class="checks">
+        <li>✅ <b>Prévisionnel de ventes</b> : renseignez vos produits dans l'onglet dédié.</li>
+        <li>✅ <b>Structure de coûts</b> : charges fixes + coûts variables (pub, logistique, commissions).</li>
+        <li>✅ <b>Point mort</b> : volume de ventes minimum pour être rentable.</li>
+        <li>✅ <b>Trésorerie</b> : anticipez les creux de cash (stock, délais de paiement).</li>
+        <li>✅ <b>Stock</b> : quantités de réapprovisionnement et stock de sécurité.</li>
+        <li>✅ <b>KPIs</b> : taux de conversion, panier moyen, CAC, LTV, ROAS.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PRÉVISIONS DE VENTES ═══════════ -->
+<section class="tab" id="tab-sales">
+  <h2>Prévisions de ventes</h2>
+  <p class="sub">Listez vos produits, leur prix de vente, le coût d'achat et les ventes mensuelles estimées. La croissance s'applique chaque mois (composée).</p>
+  <table id="tblProducts">
+    <thead><tr>
+      <th style="width:26%">Produit</th><th class="num">Prix de vente (€ HT)</th><th class="num">Coût unitaire (€)</th>
+      <th class="num">Ventes / mois</th><th class="num">Croissance mensuelle (%)</th><th class="num">CA mois 1</th><th class="num">Marge brute mois 1</th><th></th>
+    </tr></thead>
+    <tbody></tbody>
+    <tfoot></tfoot>
+  </table>
+  <div class="flex" style="margin-top:12px">
+    <button class="btn" onclick="addProduct()">+ Ajouter un produit</button>
+    <button class="btn ghost" onclick="exportCSV()">⬇️ Exporter le prévisionnel (CSV)</button>
+  </div>
+  <h3>Prévisionnel détaillé sur 12 mois</h3>
+  <div style="overflow-x:auto"><table id="tblForecast"></table></div>
+  <canvas id="chartSales" width="560" height="300"></canvas>
+</section>
+
+<!-- ═══════════ CHARGES & COÛTS ═══════════ -->
+<section class="tab" id="tab-costs">
+  <h2>Charges & coûts</h2>
+  <p class="sub">Distinction essentielle : les <b>charges fixes</b> ne varient pas avec les ventes, les <b>coûts variables</b> sont proportionnels au chiffre d'affaires.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Charges fixes mensuelles</h3>
+      <p class="sub" style="margin-bottom:8px">Loyer, abonnements (Shopify, outils), salaires, assurance, comptable…</p>
+      <table id="tblFixed">
+        <thead><tr><th>Libellé</th><th class="num">Montant / mois (€)</th><th></th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table>
+      <div class="flex" style="margin-top:12px"><button class="btn small" onclick="addFixed()">+ Ajouter</button></div>
+    </div>
+    <div class="box">
+      <h3>Coûts variables (% du CA)</h3>
+      <p class="sub" style="margin-bottom:8px">Publicité, commissions plateforme/paiement (≈ 3 %), frais de transaction, SAV & retours…</p>
+      <table id="tblVar">
+        <thead><tr><th>Libellé</th><th class="num">% du CA</th><th></th></tr></thead>
+        <tbody></tbody><tfoot></tfoot>
+      </table>
+      <div class="flex" style="margin-top:12px"><button class="btn small" onclick="addVar()">+ Ajouter</button></div>
+    </div>
+  </div>
+  <div class="cards" id="costCards" style="margin-top:20px"></div>
+  <div class="formula">
+    <b>Coût de revient d'une vente</b> = coût d'achat produit + frais de port logistique + (taux de coûts variables × prix de vente).<br>
+    Comparez-le au prix de vente pour valider chaque produit dans l'onglet <b>Pricing produit</b>.
+  </div>
+</section>
+
+<!-- ═══════════ SEUIL DE RENTABILITÉ ═══════════ -->
+<section class="tab" id="tab-breakeven">
+  <h2>Seuil de rentabilité (point mort)</h2>
+  <p class="sub">Le niveau de ventes à partir duquel vous commencez à gagner de l'argent.</p>
+  <div class="cards" id="beCards"></div>
+  <div class="grid2">
+    <div class="box">
+      <h3>Détail du calcul (mois 1)</h3>
+      <table id="tblBE"></table>
+      <div class="formula">
+        <b>Taux de marge sur coûts variables</b> = (CA − coûts variables) / CA<br>
+        <b>Seuil de rentabilité (€)</b> = charges fixes / taux de marge<br>
+        <b>Point mort (unités)</b> = seuil / panier moyen
+      </div>
+    </div>
+    <div class="box">
+      <h3>Résultat mensuel selon le CA</h3>
+      <canvas id="chartBE" width="560" height="320"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PRICING PRODUIT ═══════════ -->
+<section class="tab" id="tab-pricing">
+  <h2>Pricing produit & rentabilité unitaire</h2>
+  <p class="sub">Simulateur : trouvez le prix qui vous laisse une marge saine, produit par produit.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Simulateur</h3>
+      <div style="display:grid;gap:10px">
+        <label>Produit<select id="pSel" onchange="renderPricing()"></select></label>
+        <label>Prix de vente TTC (€)<input type="number" id="pPrice" step="0.01" oninput="renderPricing()"></label>
+        <label>Coût d'achat (€)<input type="number" id="pCost" step="0.01" oninput="renderPricing()"></label>
+        <label>Frais de port / préparation sortant (€)<input type="number" id="pShip" step="0.01" oninput="renderPricing()"></label>
+      </div>
+    </div>
+    <div class="box" id="pricingOut"></div>
+  </div>
+</section>
+
+<!-- ═══════════ TRÉSORERIE ═══════════ -->
+<section class="tab" id="tab-cash">
+  <h2>Plan de trésorerie</h2>
+  <p class="sub">Anticipez les creux de cash : le stock immobilise de l'argent avant que les ventes ne le ramènent.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Hypothèses</h3>
+      <div style="display:grid;gap:10px">
+        <label>Trésorerie de départ (€)<input type="number" id="cStart" step="1" oninput="renderCash()"></label>
+        <label>Investissement stock initial (€)<input type="number" id="cStock" step="1" oninput="renderCash()"></label>
+        <label>Investissement / équipement mois 1 (€)<input type="number" id="cInvest" step="1" oninput="renderCash()"></label>
+        <label>Délai d'encaissement client (jours)<input type="number" id="cDelay" step="1" oninput="renderCash()"></label>
+        <label>Apport en capital (€)<input type="number" id="cApport" step="1" oninput="renderCash()"></label>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Point bas de trésorerie</h3>
+      <div id="cashSummary"></div>
+      <div class="formula">Un <b>plan de trésorerie</b> différent du compte de résultat : ce qui compte, c'est <b>quand</b> l'argent entre et sort, pas quand la vente est réalisée.</div>
+    </div>
+  </div>
+  <div style="overflow-x:auto"><table id="tblCash"></table></div>
+  <canvas id="chartCash" width="560" height="300"></canvas>
+</section>
+
+<!-- ═══════════ STOCK & RÉAPPRO ═══════════ -->
+<section class="tab" id="tab-stock">
+  <h2>Stock & réapprovisionnement</h2>
+  <p class="sub">Calculez quand et combien commander pour ne jamais être en rupture sans immobiliser trop de cash.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Paramètres</h3>
+      <div style="display:grid;gap:10px">
+        <label>Produit<select id="sSel" onchange="renderStock()"></select></label>
+        <label>Délai fournisseur (jours)<input type="number" id="sLead" oninput="renderStock()"></label>
+        <label>Variabilité de la demande (écart-type journalier, unités)<input type="number" id="sSigma" step="0.1" oninput="renderStock()"></label>
+        <label>Niveau de service<select id="sZ" onchange="renderStock()">
+          <option value="1.28">80 %</option><option value="1.65" selected>95 %</option><option value="2.33">99 %</option>
+        </select></label>
+        <label>Stock actuellement disponible (unités)<input type="number" id="sNow" oninput="renderStock()"></label>
+      </div>
+    </div>
+    <div class="box" id="stockOut"></div>
+  </div>
+  <div class="formula">
+    <b>Stock de sécurité</b> = z × σ × √délai &nbsp;·&nbsp; <b>Point de commande</b> = (ventes/jour × délai) + stock de sécurité.<br>
+    Si stock actuel ≤ point de commande → il faut <b>commander maintenant</b>.
+  </div>
+</section>
+
+<!-- ═══════════ KPIS ═══════════ -->
+<section class="tab" id="tab-kpi">
+  <h2>KPIs e-commerce</h2>
+  <p class="sub">Les indicateurs qui pilotent une boutique en ligne rentable.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Entrez vos données</h3>
+      <div style="display:grid;gap:10px">
+        <label>Visiteurs uniques / mois<input type="number" id="kVisits" oninput="renderKPI()"></label>
+        <label>Taux de conversion (%)<input type="number" id="kConv" step="0.01" oninput="renderKPI()"></label>
+        <label>Panier moyen (€)<input type="number" id="kBasket" step="0.01" oninput="renderKPI()"></label>
+        <label>Budget publicitaire mensuel (€)<input type="number" id="kAds" oninput="renderKPI()"></label>
+        <label>% de nouveaux clients issus de la pub<input type="number" id="kNewShare" oninput="renderKPI()"></label>
+        <label>Commandes par client et par an<input type="number" id="kFreq" step="0.1" oninput="renderKPI()"></label>
+        <label>Durée de vie client (années)<input type="number" id="kLife" step="0.1" oninput="renderKPI()"></label>
+        <label>Taux de marge brute (%)<input type="number" id="kMargin" oninput="renderKPI()"></label>
+      </div>
+    </div>
+    <div class="box" id="kpiOut"></div>
+  </div>
+  <div class="formula">
+    Repères e-commerce : conversion 1–3 % (e-shop généraliste), LTV/CAC &gt; 3, ROAS &gt; 3 en acquisition payante, taux de retour &lt; 5 % en mode.
+  </div>
+</section>
+
+<!-- ═══════════ PARAMÈTRES ═══════════ -->
+<section class="tab" id="tab-settings">
+  <h2>Paramètres</h2>
+  <p class="sub">Vos données sont enregistrées automatiquement dans ce navigateur.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>Général</h3>
+      <div style="display:grid;gap:10px">
+        <label>Nom du projet<input id="stName" oninput="renderAll()"></label>
+        <label>Taux de TVA (%)<input type="number" id="stTVA" oninput="renderAll()"></label>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Données</h3>
+      <p class="sub">Sauvegardez régulièrement (bouton 💾 en haut) : le fichier JSON peut être réimporté sur un autre appareil.</p>
+      <div class="flex">
+        <button class="btn ghost" onclick="exportJSON()">💾 Exporter (JSON)</button>
+        <button class="btn ghost" onclick="exportCSV()">⬇️ Exporter le prévisionnel (CSV)</button>
+        <button class="btn danger" onclick="if(confirm('Tout effacer ?')){localStorage.removeItem('ecomplan');location.reload()}">♻️ Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer style="text-align:center;color:var(--muted);font-size:.8rem;padding:26px">
+  EcomPlan — outil de prévisionnel e-commerce · données stockées localement dans votre navigateur
+</footer>
+
+<script>
+/* ═════════ ÉTAT ═════════ */
+const DEFAULT = {
+  settings:{name:"Ma boutique", tva:20},
+  products:[
+    {id:1,name:"Produit A",price:49,cost:18,units:80,growth:5},
+    {id:2,name:"Produit B",price:89,cost:35,units:30,growth:8}
+  ],
+  fixed:[
+    {name:"Abonnement plateforme (Shopify…)",amount:39},
+    {name:"Outils & logiciels",amount:80},
+    {name:"Comptable / juridique",amount:100},
+    {name:"Divers & imprévus",amount:150}
+  ],
+  vars:[
+    {name:"Publicité (ads)",rate:15},
+    {name:"Commissions paiement + plateforme",rate:3.4},
+    {name:"SAV, retours & remises",rate:2}
+  ],
+  cash:{start:5000, stock:3000, invest:0, delay:0, apport:0},
+  kpi:{visits:5000, conv:1.8, basket:55, ads:1200, newShare:70, freq:2.5, life:1.5, margin:55},
+  stock:{prod:0, lead:20, sigma:1.5, z:1.65, now:120}
+};
+let S = load();
+function load(){ try{ const d=JSON.parse(localStorage.getItem('ecomplan')); if(d&&d.products) return Object.assign(structuredClone(DEFAULT),d);}catch(e){} return structuredClone(DEFAULT); }
+function save(){ localStorage.setItem('ecomplan', JSON.stringify(S)); }
+const fmt = n => (isFinite(n)?n:0).toLocaleString('fr-FR',{maximumFractionDigits:0}) + " €";
+const fmt2 = n => (isFinite(n)?n:0).toLocaleString('fr-FR',{maximumFractionDigits:2}) + " €";
+const num = v => { const n=parseFloat(String(v).replace(',','.')); return isFinite(n)?n:0; };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const MOIS = ["Mois 1","Mois 2","Mois 3","Mois 4","Mois 5","Mois 6","Mois 7","Mois 8","Mois 9","Mois 10","Mois 11","Mois 12"];
+
+/* ═════════ CALCULS ═════════ */
+function productMonth(p, m){ // m = 0..11
+  const units = p.units * Math.pow(1 + num(p.growth)/100, m);
+  return {units, ca:units*num(p.price), marge:units*(num(p.price)-num(p.cost))};
+}
+function forecast(){
+  const rows = S.products.map(p => {
+    const months=[]; let tca=0,tmg=0,tau=0;
+    for(let m=0;m<12;m++){ const r=productMonth(p,m); months.push(r); tca+=r.ca; tmg+=r.marge; tau+=r.units; }
+    return {p,months,tca,tmg,tau};
+  });
+  const caM=[],mgM=[],varM=[],fixM=[],netM=[];
+  const fixTotal = S.fixed.reduce((a,f)=>a+num(f.amount),0);
+  const varRate  = S.vars.reduce((a,v)=>a+num(v.rate),0)/100;
+  for(let m=0;m<12;m++){
+    const ca=rows.reduce((a,r)=>a+r.months[m].ca,0);
+    const mg=rows.reduce((a,r)=>a+r.months[m].marge,0);
+    caM.push(ca); mgM.push(mg); varM.push(ca*varRate); fixM.push(fixTotal);
+    netM.push(mg - ca*varRate - fixTotal);
+  }
+  const total = {ca:caM.reduce((a,b)=>a+b,0), net:netM.reduce((a,b)=>a+b,0), mg:mgM.reduce((a,b)=>a+b,0),
+                 var:varM.reduce((a,b)=>a+b,0), fix:fixM.reduce((a,b)=>a+b,0), units:rows.reduce((a,r)=>a+r.tau,0)};
+  return {rows,caM,mgM,varM,fixM,netM,fixTotal,varRate,total};
+}
+function breakeven(){
+  const f = forecast();
+  const m1ca = f.caM[0];
+  const varM1 = f.varM[0];
+  const taux = m1ca>0 ? (m1ca-varM1)/m1ca : 0;
+  const seuil = taux>0 ? f.fixTotal/taux : 0;
+  const panier = f.rows.reduce((a,r)=>a+r.months[0].units,0)>0 ? m1ca/f.rows.reduce((a,r)=>a+r.months[0].units,0) : 0;
+  const unites = panier>0 ? seuil/panier : 0;
+  const beCa = m1ca>0 ? (netAt(m1ca)-0) : 0;
+  return {f,taux,seuil,panier,unites};
+}
+function netAt(ca){ return ca*(1-S.vars.reduce((a,v)=>a+num(v.rate),0)/100) - forecast().fixTotal - ca*S.vars.reduce((a,v)=>a+num(v.rate),0)/100; }
+
+/* ═════════ TABS ═════════ */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+});
+
+/* ═════════ DASHBOARD ═════════ */
+function renderDash(){
+  const f=forecast(), b=breakeven();
+  const margeNet = f.total.ca>0 ? f.total.net/f.total.ca*100 : 0;
+  const cash = cashPlan();
+  document.getElementById('dashCards').innerHTML = [
+    ['CA annuel prévisionnel', fmt(f.total.ca), ''],
+    ['Résultat net annuel', fmt(f.total.net), f.total.net>=0?'ok':'bad'],
+    ['Taux de marge nette', margeNet.toFixed(1)+' %', margeNet>=10?'ok':margeNet>=0?'warn':'bad'],
+    ['Seuil de rentabilité', fmt(b.seuil)+' / mois', ''],
+    ['Point mort', Math.ceil(b.unites)+' ventes / mois', ''],
+    ['Trésorerie fin d\'année', fmt(cash[cash.length-1].solde), cash[cash.length-1].solde>=0?'ok':'bad']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value ${c[2]}">${c[1]}</div></div>`).join('');
+  drawBars('chartDash', MOIS, [{vals:f.caM,color:'#4f8cff',label:'CA'},{vals:f.netM,color: f.netM.map(v=>v>=0?'#22c58b':'#ef4d5a'),label:'Résultat'}]);
+}
+
+/* ═════════ PRODUITS ═════════ */
+function renderProducts(){
+  const f=forecast(), tb=document.querySelector('#tblProducts tbody');
+  tb.innerHTML = f.rows.map((r,i)=>`<tr>
+    <td><input value="${esc(r.p.name)}" oninput="S.products[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" step="0.01" value="${r.p.price}" oninput="S.products[${i}].price=num(this.value);renderAll()"></td>
+    <td><input type="number" step="0.01" value="${r.p.cost}" oninput="S.products[${i}].cost=num(this.value);renderAll()"></td>
+    <td><input type="number" value="${r.p.units}" oninput="S.products[${i}].units=num(this.value);renderAll()"></td>
+    <td><input type="number" step="0.1" value="${r.p.growth}" oninput="S.products[${i}].growth=num(this.value);renderAll()"></td>
+    <td class="num">${fmt(r.months[0].ca)}</td>
+    <td class="num pos">${fmt(r.months[0].marge)}</td>
+    <td><button class="del" onclick="S.products.splice(${i},1);renderAll()">✕</button></td>
+  </tr>`).join('');
+  document.querySelector('#tblProducts tfoot').innerHTML =
+    `<tr><td>Total</td><td class="num" colspan="4"></td><td class="num">${fmt(f.rows.reduce((a,r)=>a+r.months[0].ca,0))}</td><td class="num">${fmt(f.rows.reduce((a,r)=>a+r.months[0].marge,0))}</td><td></td></tr>`;
+}
+function addProduct(){ S.products.push({id:Date.now(),name:"Nouveau produit",price:39,cost:15,units:20,growth:5}); renderAll(); }
+
+function renderForecastTable(){
+  const f=forecast();
+  let h='<thead><tr><th>Produit</th>'+MOIS.map(m=>`<th class="num">${m}</th>`).join('')+'<th class="num">Total</th></tr></thead><tbody>';
+  h += f.rows.map(r=>`<tr><td>${esc(r.p.name)}</td>${r.months.map(x=>`<td class="num">${fmt(x.ca)}</td>`).join('')}<td class="num"><b>${fmt(r.tca)}</b></td></tr>`).join('');
+  h += `<tr><td><b>CA total</b></td>${f.caM.map(v=>`<td class="num">${fmt(v)}</td>`).join('')}<td class="num">${fmt(f.total.ca)}</td></tr>`;
+  h += `<tr><td>Marge brute</td>${f.mgM.map(v=>`<td class="num pos">${fmt(v)}</td>`).join('')}<td class="num pos">${fmt(f.total.mg)}</td></tr>`;
+  h += `<tr><td>Coûts variables</td>${f.varM.map(v=>`<td class="num neg">−${fmt(v)}</td>`).join('')}<td class="num neg">−${fmt(f.total.var)}</td></tr>`;
+  h += `<tr><td>Charges fixes</td>${f.fixM.map(v=>`<td class="num neg">−${fmt(v)}</td>`).join('')}<td class="num neg">−${fmt(f.total.fix)}</td></tr>`;
+  h += `<tr><td><b>Résultat net</b></td>${f.netM.map(v=>`<td class="num ${v>=0?'pos':'neg'}"><b>${v>=0?'':'−'}${fmt(Math.abs(v))}</b></td>`).join('')}<td class="num ${f.total.net>=0?'pos':'neg'}"><b>${fmt(f.total.net)}</b></td></tr>`;
+  document.getElementById('tblForecast').innerHTML = h+'</tbody>';
+  drawBars('chartSales', MOIS, [{vals:f.caM,color:'#4f8cff',label:'CA'},{vals:f.netM,color:f.netM.map(v=>v>=0?'#22c58b':'#ef4d5a'),label:'Résultat'}]);
+}
+
+/* ═════════ CHARGES ═════════ */
+function renderCosts(){
+  const tbF=document.querySelector('#tblFixed tbody');
+  tbF.innerHTML=S.fixed.map((x,i)=>`<tr><td><input value="${esc(x.name)}" oninput="S.fixed[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" value="${x.amount}" oninput="S.fixed[${i}].amount=num(this.value);renderAll()"></td>
+    <td><button class="del" onclick="S.fixed.splice(${i},1);renderAll()">✕</button></td></tr>`).join('');
+  document.querySelector('#tblFixed tfoot').innerHTML=`<tr><td>Total fixes / mois</td><td class="num">${fmt(S.fixed.reduce((a,x)=>a+num(x.amount),0))}</td><td></td></tr>`;
+  const tbV=document.querySelector('#tblVar tbody');
+  tbV.innerHTML=S.vars.map((x,i)=>`<tr><td><input value="${esc(x.name)}" oninput="S.vars[${i}].name=this.value;renderAll()"></td>
+    <td><input type="number" step="0.1" value="${x.rate}" oninput="S.vars[${i}].rate=num(this.value);renderAll()"></td>
+    <td><button class="del" onclick="S.vars.splice(${i},1);renderAll()">✕</button></td></tr>`).join('');
+  const rate=S.vars.reduce((a,x)=>a+num(x.rate),0), f=forecast();
+  document.querySelector('#tblVar tfoot').innerHTML=`<tr><td>Total % du CA</td><td class="num">${rate.toFixed(1)} %</td><td></td></tr>`;
+  document.getElementById('costCards').innerHTML=[
+    ['Charges fixes annuelles', fmt(f.fixTotal*12)],
+    ['Coûts variables (% CA)', rate.toFixed(1)+' %'],
+    ['Coûts variables sur CA prévu', fmt(f.total.var)],
+    ['Marge brute annuelle', fmt(f.total.mg), 'ok']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value ${c[2]||''}">${c[1]}</div></div>`).join('');
+}
+function addFixed(){ S.fixed.push({name:"Nouvelle charge",amount:50}); renderAll(); }
+function addVar(){ S.vars.push({name:"Nouveau coût",rate:2}); renderAll(); }
+
+/* ═════════ SEUIL RENTABILITÉ ═════════ */
+function renderBE(){
+  const b=breakeven(), f=b.f;
+  document.getElementById('beCards').innerHTML=[
+    ['Charges fixes mensuelles', fmt(f.fixTotal)],
+    ['Taux de marge sur coûts variables', (b.taux*100).toFixed(1)+' %'],
+    ['Seuil de rentabilité', fmt(b.seuil)+' / mois', b.seuil>0?'warn':''],
+    ['Point mort', Math.ceil(b.unites)+' ventes / mois', 'warn']
+  ].map(c=>`<div class="card"><div class="label">${c[0]}</div><div class="value ${c[2]}">${c[1]}</div></div>`).join('');
+  document.getElementById('tblBE').innerHTML=`<tbody>
+    <tr><td>CA moyen par vente (mois 1)</td><td class="num">${fmt2(b.panier)}</td></tr>
+    <tr><td>Coûts variables (mois 1)</td><td class="num">${fmt(f.varM[0])}</td></tr>
+    <tr><td>Marge sur coûts variables (mois 1)</td><td class="num">${fmt(f.mgM[0]-f.varM[0])}</td></tr>
+    <tr><td>Charges fixes mensuelles</td><td class="num">${fmt(f.fixTotal)}</td></tr>
+    <tr><td><b>Seuil de rentabilité</b></td><td class="num"><b>${fmt(b.seuil)}</b></td></tr>
+    <tr><td><b>Point mort en unités</b></td><td class="num"><b>${Math.ceil(b.unites)}</b></td></tr></tbody>`;
+  const labels=[], net=[], steps=[0,.25,.5,.75,1,1.5,2].map(x=>b.seuil*(x||0.25));
+  const cAs=[b.seuil*0.5,b.seuil*0.75,b.seuil,b.seuil*1.25,b.seuil*1.5,b.seuil*2];
+  cAs.forEach((ca,i)=>{ labels.push(Math.round(ca/1000)+'k'); net.push(ca*(b.taux)-f.fixTotal); });
+  drawBars('chartBE', labels, [{vals:net,color:net.map(v=>v>=0?'#22c58b':'#ef4d5a'),label:'Résultat mensuel'}]);
+}
+
+/* ═════════ PRICING ═════════ */
+function fillProductSelects(){
+  const opts=S.products.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');
+  const ps=document.getElementById('pSel'); if(ps){const v=ps.value;ps.innerHTML=opts||'<option value="">— ajoutez un produit —</option>';if(v!=="")ps.value=v;}
+  const ss=document.getElementById('sSel'); if(ss){const v2=ss.value;ss.innerHTML=opts||'<option value="">— ajoutez un produit —</option>';if(v2!=="")ss.value=v2;}
+}
+function renderPricing(){
+  const p=S.products[num(document.getElementById('pSel').value)];
+  if(!p){document.getElementById('pricingOut').innerHTML='<p class="sub">Ajoutez d\'abord un produit.</p>';return;}
+  const price=num(document.getElementById('pPrice').value)||p.price;
+  const cost=num(document.getElementById('pCost').value)||p.cost;
+  const ship=num(document.getElementById('pShip').value);
+  const varRate=S.vars.reduce((a,v)=>a+num(v.rate),0)/100;
+  const varCost=price*varRate, tva=S.settings.tva/100;
+  const prixHT=price/(1+tva);
+  const marge=prixHT-cost-ship-varCost, taux=price>0?marge/price*100:0;
+  const badge = taux>=30?'<span class="badge g">Saine ✔</span>':taux>=15?'<span class="badge o">Juste</span>':'<span class="badge r">Trop faible ✖</span>';
+  document.getElementById('pricingOut').innerHTML=`
+    <h3>Résultat pour 1 vente — ${esc(p.name)} ${badge}</h3>
+    <table><tbody>
+    <tr><td>Prix de vente TTC</td><td class="num">${fmt2(price)}</td></tr>
+    <tr><td>Prix HT (TVA ${S.settings.tva} %)</td><td class="num">${fmt2(prixHT)}</td></tr>
+    <tr><td class="neg">Coût d'achat</td><td class="num neg">−${fmt2(cost)}</td></tr>
+    <tr><td class="neg">Logistique / port sortant</td><td class="num neg">−${fmt2(ship)}</td></tr>
+    <tr><td class="neg">Coûts variables (${(varRate*100).toFixed(1)} % du CA)</td><td class="num neg">−${fmt2(varCost)}</td></tr>
+    <tr><td><b>Marge nette par vente</b></td><td class="num ${marge>=0?'pos':'neg'}"><b>${fmt2(marge)}</b></td></tr>
+    <tr><td><b>Taux de marge</b></td><td class="num"><b>${taux.toFixed(1)} %</b></td></tr>
+    <tr><td>Ventes nécessaires pour ${fmt(fixMois())} de fixes</td><td class="num">${marge>0?Math.ceil(fixMois()/marge):'∞'}</td></tr>
+    </tbody></table>
+    <div class="formula">Objectif conseillé : <b>taux de marge ≥ 30 %</b> pour absorber la pub, les retours et les imprévus.</div>`;
+}
+function fixMois(){return S.fixed.reduce((a,x)=>a+num(x.amount),0);}
+
+/* ═════════ TRÉSORERIE ═════════ */
+function cashPlan(){
+  const f=forecast();
+  const start=num(S.cash.start)+num(S.cash.apport);
+  let solde=start - num(S.cash.stock) - num(S.cash.invest);
+  const rows=[{m:'Départ',encaissements:0,decaissements:num(S.cash.stock)+num(S.cash.invest),solde}];
+  for(let m=0;m<12;m++){
+    const encaisse = m===0 ? f.caM[0]*(1-num(S.cash.delay)/30) : f.caM[m-1]*(num(S.cash.delay)/30)+f.caM[m]*(1-num(S.cash.delay)/30);
+    const decaisse = f.varM[m]+f.fixM[m];
+    solde += encaisse - decaisse;
+    rows.push({m:MOIS[m],encaissements:encaisse,decaissements:decaisse,solde});
+  }
+  return rows;
+}
+function renderCash(){
+  document.getElementById('cStart').value=S.cash.start; document.getElementById('cStock').value=S.cash.stock;
+  document.getElementById('cInvest').value=S.cash.invest; document.getElementById('cDelay').value=S.cash.delay;
+  document.getElementById('cApport').value=S.cash.apport;
+  const rows=cashPlan();
+  const min=Math.min(...rows.map(r=>r.solde));
+  const minRow=rows.find(r=>r.solde===min);
+  document.getElementById('cashSummary').innerHTML=`
+    <table><tbody>
+    <tr><td>Trésorerie de départ (avec apport)</td><td class="num">${fmt(num(S.cash.start)+num(S.cash.apport))}</td></tr>
+    <tr><td>Point bas de trésorerie</td><td class="num ${min>=0?'pos':'neg'}"><b>${fmt(min)}</b> (${minRow.m})</td></tr>
+    <tr><td>Trésorerie fin d'année</td><td class="num ${rows[12].solde>=0?'pos':'neg'}"><b>${fmt(rows[12].solde)}</b></td></tr>
+    </tbody></table>
+    ${min<0?'<div class="formula" style="border-color:var(--danger)">⚠️ <b>Alerte :</b> trésorerie négative. Prévoyez un apport, une réduction du stock initial ou du délai de paiement fournisseur.</div>':'<div class="formula">✔ Trésorerie positive sur toute l\'année.</div>'}`;
+  document.getElementById('tblCash').innerHTML=`<thead><tr><th>Période</th><th class="num">Encaissements</th><th class="num">Décaissements</th><th class="num">Solde fin de mois</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td>${r.m}</td><td class="num pos">${r.encaissements?fmt(r.encaissements):'—'}</td><td class="num neg">${r.decaissements?fmt(r.decaissements):'—'}</td><td class="num ${r.solde>=0?'pos':'neg'}"><b>${fmt(r.solde)}</b></td></tr>`).join('')+'</tbody>';
+  drawBars('chartCash', MOIS, [{vals:rows.slice(1).map(r=>r.solde),color:rows.slice(1).map(r=>r.solde>=0?'#4f8cff':'#ef4d5a'),label:'Solde de trésorerie'}]);
+}
+
+/* ═════════ STOCK ═════════ */
+function renderStock(){
+  document.getElementById('sLead').value=S.stock.lead; document.getElementById('sSigma').value=S.stock.sigma;
+  document.getElementById('sNow').value=S.stock.now; document.getElementById('sZ').value=S.stock.z;
+  const p=S.products[num(document.getElementById('sSel').value)];
+  if(!p){document.getElementById('stockOut').innerHTML='<p class="sub">Ajoutez d\'abord un produit.</p>';return;}
+  const monthly=p.units*Math.pow(1+p.growth/100,0);
+  const daily=monthly/30, lead=num(S.stock.lead), sigma=num(S.stock.sigma), z=num(S.stock.z);
+  const safety=z*sigma*Math.sqrt(lead);
+  const rop=daily*lead+safety;
+  const couverture=num(S.stock.now)/daily;
+  const aCommander=Math.max(0, Math.ceil(monthly - num(S.stock.now) + rop));
+  const urgent=num(S.stock.now)<=rop;
+  document.getElementById('stockOut').innerHTML=`
+    <h3>Réappro — ${esc(p.name)} ${urgent?'<span class="badge r">Commander maintenant</span>':'<span class="badge g">OK</span>'}</h3>
+    <table><tbody>
+    <tr><td>Ventes estimées / jour</td><td class="num">${daily.toFixed(1)} u.</td></tr>
+    <tr><td>Consommation pendant le délai (${lead} j)</td><td class="num">${(daily*lead).toFixed(0)} u.</td></tr>
+    <tr><td>Stock de sécurité</td><td class="num"><b>${Math.ceil(safety)} u.</b></td></tr>
+    <tr><td>Point de commande</td><td class="num"><b>${Math.ceil(rop)} u.</b></td></tr>
+    <tr><td>Stock actuel</td><td class="num ${urgent?'neg':'pos'}">${num(S.stock.now)} u.</td></tr>
+    <tr><td>Autonomie du stock</td><td class="num">${couverture>999?'∞':couverture.toFixed(0)+' jours'}</td></tr>
+    <tr><td><b>Quantité suggérée à commander</b></td><td class="num"><b>${aCommander} u.</b></td></tr>
+    <tr><td>Coût de la commande</td><td class="num">${fmt2(aCommander*p.cost)}</td></tr>
+    </tbody></table>`;
+}
+
+/* ═════════ KPIS ═════════ */
+function renderKPI(){
+  const k=S.kpi;
+  document.getElementById('kVisits').value=k.visits; document.getElementById('kConv').value=k.conv;
+  document.getElementById('kBasket').value=k.basket; document.getElementById('kAds').value=k.ads;
+  document.getElementById('kNewShare').value=k.newShare; document.getElementById('kFreq').value=k.freq;
+  document.getElementById('kLife').value=k.life; document.getElementById('kMargin').value=k.margin;
+  const orders=num(k.visits)*num(k.conv)/100;
+  const ca=orders*num(k.basket);
+  const nouveaux=orders*num(k.newShare)/100;
+  const cac=nouveaux>0?num(k.ads)/nouveaux:0;
+  const ltv=num(k.basket)*(num(k.margin)/100)*num(k.freq)*num(k.life);
+  const ratio=cac>0?ltv/cac:0;
+  const roas=num(k.ads)>0?ca* (num(k.newShare)/100) / num(k.ads):0;
+  const badge=(cond,ok,ko)=>cond?`<span class="badge g">${ok}</span>`:`<span class="badge r">${ko}</span>`;
+  document.getElementById('kpiOut').innerHTML=`
+    <h3>Vos indicateurs</h3>
+    <table><tbody>
+    <tr><td>Commandes / mois</td><td class="num"><b>${Math.round(orders)}</b></td></tr>
+    <tr><td>CA mensuel issu de ces visiteurs</td><td class="num">${fmt(ca)}</td></tr>
+    <tr><td>Coût d'acquisition client (CAC)</td><td class="num">${fmt2(cac)} ${badge(cac<=15,'Bon','Élevé')}</td></tr>
+    <tr><td>Valeur vie client (LTV)</td><td class="num">${fmt2(ltv)}</td></tr>
+    <tr><td>LTV / CAC</td><td class="num"><b>${ratio?ratio.toFixed(1):'—'}</b> ${badge(ratio>=3,'Rentable ✔','Dangereux')}</td></tr>
+    <tr><td>ROAS (part pub)</td><td class="num">${roas?roas.toFixed(1)+' x':''} ${badge(roas>=3,'Efficace','À optimiser')}</td></tr>
+    <tr><td>Objectif CA mensuel suggéré (par produits)</td><td class="num">${fmt(forecast().caM[0])}</td></tr>
+    </tbody></table>
+    <div class="formula">LTV/CAC ≥ 3 : chaque euro investi en acquisition vous en rapporte au moins 3 sur la vie du client.</div>`;
+}
+
+/* ═════════ PARAMS ═════════ */
+function renderSettings(){
+  document.getElementById('stName').value=S.settings.name;
+  document.getElementById('stTVA').value=S.settings.tva;
+}
+
+/* ═════════ GRAPHIQUES (canvas natif) ═════════ */
+function drawBars(id, labels, series){
+  const c=document.getElementById(id); if(!c)return;
+  const ctx=c.getContext('2d'), W=c.width, H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const pad=45, pw=W-pad-20, ph=H-40-30;
+  const all=series.flatMap(s=>s.vals);
+  let max=Math.max(...all,1), min=Math.min(...all,0);
+  max*=1.1; if(min<0)min*=1.15;
+  const y=v=>40+ph*(1-(v-min)/(max-min));
+  ctx.strokeStyle='#2a3550'; ctx.fillStyle='#8fa0bd'; ctx.font='11px sans-serif'; ctx.textAlign='right';
+  const steps=5;
+  for(let i=0;i<=steps;i++){
+    const v=min+(max-min)*i/steps, yy=y(v);
+    ctx.beginPath();ctx.moveTo(pad,yy);ctx.lineTo(W-20,yy);ctx.stroke();
+    ctx.fillText(Math.round(v).toLocaleString('fr-FR'),pad-6,yy+4);
+  }
+  const n=labels.length, bw=pw/n;
+  ctx.textAlign='center';
+  series.forEach((s,si)=>{
+    const w=bw/series.length*0.6;
+    s.vals.forEach((v,i)=>{
+      const x=pad+bw*i+bw/2-(series.length*w)/2+si*w;
+      const y0=y(Math.max(v,0)), y1=y(0);
+      ctx.fillStyle=Array.isArray(s.color)?s.color[i]:s.color;
+      ctx.fillRect(x,Math.min(y0,y1),w,Math.max(1,Math.abs(y1-y0)));
+    });
+  });
+  ctx.fillStyle='#8fa0bd';
+  labels.forEach((l,i)=>ctx.fillText(l.replace('Mois ','M'),pad+bw*i+bw/2,H-8));
+  let lx=pad; ctx.textAlign='left';
+  series.forEach(s=>{ctx.fillStyle=Array.isArray(s.color)?s.color[0]:s.color;ctx.fillRect(lx,8,10,10);ctx.fillStyle='#c9d6ee';ctx.fillText(s.label,lx+14,17);lx+=ctx.measureText(s.label).width+50;});
+}
+
+/* ═════════ EXPORTS ═════════ */
+function exportCSV(){
+  const f=forecast();
+  let csv="Produit;"+MOIS.join(";")+";Total\n";
+  f.rows.forEach(r=>{csv+=r.p.name+";"+r.months.map(x=>x.ca.toFixed(2)).join(";")+";"+r.tca.toFixed(2)+"\n";});
+  csv+="CA total;"+f.caM.map(v=>v.toFixed(2)).join(";")+";"+f.total.ca.toFixed(2)+"\n";
+  csv+="Marge brute;"+f.mgM.map(v=>v.toFixed(2)).join(";")+";"+f.total.mg.toFixed(2)+"\n";
+  csv+="Coûts variables;"+f.varM.map(v=>v.toFixed(2)).join(";")+";"+f.total.var.toFixed(2)+"\n";
+  csv+="Charges fixes;"+f.fixM.map(v=>v.toFixed(2)).join(";")+";"+f.total.fix.toFixed(2)+"\n";
+  csv+="Résultat net;"+f.netM.map(v=>v.toFixed(2)).join(";")+";"+f.total.net.toFixed(2)+"\n";
+  download(csv, (S.settings.name||'ecomplan')+"-previsionnel.csv", "text/csv");
+}
+function exportJSON(){ download(JSON.stringify(S,null,2), "ecomplan-sauvegarde.json", "application/json"); }
+function importJSON(input){
+  const file=input.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{try{S=Object.assign(structuredClone(DEFAULT),JSON.parse(e.target.result));save();renderAll();}catch(err){alert("Fichier invalide");}};
+  r.readAsText(file); input.value='';
+}
+function download(content,filename,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type})); a.download=filename; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ═════════ RENDER GLOBAL ═════════ */
+function renderAll(){
+  fillProductSelects();
+  renderDash(); renderProducts(); renderForecastTable(); renderCosts();
+  renderBE(); renderPricing(); renderCash(); renderStock(); renderKPI(); renderSettings();
+  save();
+}
+const FIELD_MAP = {
+  cStart:['cash','start'], cStock:['cash','stock'], cInvest:['cash','invest'], cDelay:['cash','delay'], cApport:['cash','apport'],
+  sLead:['stock','lead'], sSigma:['stock','sigma'], sNow:['stock','now'], sZ:['stock','z'],
+  kVisits:['kpi','visits'], kConv:['kpi','conv'], kBasket:['kpi','basket'], kAds:['kpi','ads'],
+  kNewShare:['kpi','newShare'], kFreq:['kpi','freq'], kLife:['kpi','life'], kMargin:['kpi','margin']
+};
+Object.keys(FIELD_MAP).forEach(id=>{
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('change',()=>{
+    const [grp,key]=FIELD_MAP[id];
+    S[grp][key]=num(el.value);
+    save(); renderAll();
+  });
+});
+['pPrice','pCost','pShip'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('change',()=>{
+    const p=S.products[num(document.getElementById('pSel').value)];
+    if(!p) return;
+    const key={pPrice:'price',pCost:'cost',pShip:'ship'}[id];
+    if(key!=='ship') p[key]=num(el.value);
+    save(); renderAll();
+  });
+});
+renderAll();
+</script>
+</body>
+</html>
